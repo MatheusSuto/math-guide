@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Explorer - Interactive Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preload" href="https://www.desmos.com/api/v1.11/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6" as="script">
+    <style>
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Graph Explorer</h1>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                Learn to understand and manipulate mathematical graphs interactively. Enter expressions above and watch them come to life below!
+            </p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="bg-white rounded-lg shadow-md border mb-6">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-semibold mb-2">Mathematical Expression Input</h2>
+                <p class="text-gray-600">Enter mathematical expressions using LaTeX notation (e.g., y = x^2, x^2 + y^2 = 25)</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-2">
+                    <textarea
+                        id="expressionInput"
+                        placeholder="Enter your mathematical expression here... (e.g., y = x^2 + 2x - 1)"
+                        class="w-full min-h-[100px] p-3 border rounded-md font-mono text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >y = x^2</textarea>
+                    <div class="flex gap-2 flex-wrap">
+                        <button id="updateBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Update Graph
+                        </button>
+                        <button id="clearBtn" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Clear
+                        </button>
+                        <button id="fullscreenBtn" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Fullscreen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sample Expressions -->
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-sm text-gray-700">Try these examples:</h3>
+                    <div class="flex flex-wrap gap-2" id="sampleExpressions">
+                        <span class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm cursor-pointer hover:bg-blue-100 transition-colors" 
+                              data-expression="y = 2x + 1" title="A straight line with slope 2">
+                            Linear: y = 2x + 1
+                        </span>
+                        <span class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm cursor-pointer hover:bg-blue-100 transition-colors" 
+                              data-expression="y = x^2 - 4x + 3" title="A parabola opening upward">
+                            Quadratic: y = x^2 - 4x + 3
+                        </span>
+                        <span class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm cursor-pointer hover:bg-blue-100 transition-colors" 
+                              data-expression="y = \\sin(x)" title="A periodic sine function">
+                            Sine Wave: y = \sin(x)
+                        </span>
+                        <span class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm cursor-pointer hover:bg-blue-100 transition-colors" 
+                              data-expression="x^2 + y^2 = 25" title="A circle with radius 5">
+                            Circle: x^2 + y^2 = 25
+                        </span>
+                        <span class="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm cursor-pointer hover:bg-blue-100 transition-colors" 
+                              data-expression="y = 2^x" title="An exponential growth function">
+                            Exponential: y = 2^x
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graph Section -->
+        <div class="bg-white rounded-lg shadow-md border mb-6">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-semibold mb-2">Interactive Desmos Calculator</h2>
+                <p class="text-gray-600">Full-featured Desmos graphing calculator with expression input, zoom, and all interactive features</p>
+            </div>
+            <div class="p-6">
+                <div class="relative">
+                    <!-- Loading State -->
+                    <div id="loadingState" class="absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg z-10">
+                        <div class="text-center">
+                            <div class="loading-spinner rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                            <p class="text-sm text-gray-600">Loading Desmos Calculator...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Fullscreen Button -->
+                    <button id="floatingFullscreenBtn" 
+                            class="absolute top-2 right-2 z-20 bg-white/90 hover:bg-white shadow-md border px-3 py-2 rounded-md hidden"
+                            title="Toggle Fullscreen">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                        </svg>
+                    </button>
+                    
+                    <!-- Calculator Container -->
+                    <div id="calculatorContainer" class="w-full h-[500px] border rounded-lg bg-white" style="min-height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Learning Tips -->
+        <div class="bg-white rounded-lg shadow-md border">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-semibold">Learning Tips</h2>
+            </div>
+            <div class="p-6">
+                <div class="grid md:grid-cols-2 gap-4 text-sm">
+                    <div class="space-y-2">
+                        <h4 class="font-semibold text-blue-600">LaTeX Syntax:</h4>
+                        <ul class="space-y-1 text-gray-600">
+                            <li>• Use ^ for exponents: x^2, x^3</li>
+                            <li>• Functions: \sin(x), \cos(x), \log(x)</li>
+                            <li>• Fractions: \frac{a}{b}</li>
+                            <li>• Square root: \sqrt{x}</li>
+                        </ul>
+                    </div>
+                    <div class="space-y-2">
+                        <h4 class="font-semibold text-green-600">Interactive Features:</h4>
+                        <ul class="space-y-1 text-gray-600">
+                            <li>• Click and drag to pan the graph</li>
+                            <li>• Scroll to zoom in/out</li>
+                            <li>• Use the expression list on the left</li>
+                            <li>• Click points for coordinates</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let calculator = null;
+        let isLoading = true;
+        let scriptLoaded = false;
+        let calculatorInitialized = false;
+
+        // DOM elements
+        const expressionInput = document.getElementById('expressionInput');
+        const updateBtn = document.getElementById('updateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const floatingFullscreenBtn = document.getElementById('floatingFullscreenBtn');
+        const calculatorContainer = document.getElementById('calculatorContainer');
+        const loadingState = document.getElementById('loadingState');
+        const sampleExpressions = document.getElementById('sampleExpressions');
+
+        // Initialize the application
+        function init() {
+            setupEventListeners();
+            loadDesmosScript();
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            updateBtn.addEventListener('click', updateGraph);
+            clearBtn.addEventListener('click', clearGraph);
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+            floatingFullscreenBtn.addEventListener('click', toggleFullscreen);
+            
+            // Ctrl+Enter to update graph
+            expressionInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    updateGraph();
+                }
+            });
+
+            // Sample expression clicks
+            sampleExpressions.addEventListener('click', (e) => {
+                if (e.target.dataset.expression) {
+                    loadSample(e.target.dataset.expression);
+                }
+            });
+
+            // Fullscreen change listener
+            document.addEventListener('fullscreenchange', () => {
+                updateFullscreenButton();
+            });
+        }
+
+        // Load Desmos script
+        function loadDesmosScript() {
+            if (window.Desmos) {
+                initializeCalculator();
+                return;
+            }
+
+            if (scriptLoaded) return;
+
+            console.log('[v0] Loading Desmos script');
+            const script = document.createElement('script');
+            script.src = 'https://www.desmos.com/api/v1.11/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6';
+            script.async = true;
+
+            script.onload = () => {
+                console.log('[v0] Desmos script loaded successfully');
+                scriptLoaded = true;
+                initializeCalculator();
+            };
+
+            script.onerror = () => {
+                console.error('[v0] Failed to load Desmos script');
+                setLoading(false);
+            };
+
+            document.head.appendChild(script);
+        }
+
+        // Initialize Desmos calculator
+        function initializeCalculator() {
+            if (calculatorInitialized || !calculatorContainer || !window.Desmos) return;
+
+            try {
+                console.log('[v0] Initializing Desmos calculator');
+                calculator = window.Desmos.GraphingCalculator(calculatorContainer, {
+                    expressions: true,
+                    settingsMenu: true,
+                    zoomButtons: true,
+                    expressionsTopbar: true,
+                    pointsOfInterest: true,
+                    trace: true,
+                    border: true,
+                    lockViewport: false,
+                    expressionsCollapsed: false,
+                    capExpressionSize: false,
+                    graphpaper: true,
+                    showGrid: true,
+                    showXAxis: true,
+                    showYAxis: true,
+                    xAxisNumbers: true,
+                    yAxisNumbers: true,
+                    keypad: true,
+                    graphing: true,
+                    pasteGraphLink: true,
+                    clearIntoDegreeMode: false,
+                    restrictedFunctions: false,
+                });
+
+                calculatorInitialized = true;
+                setLoading(false);
+
+                // Set initial expression
+                const initialExpression = expressionInput.value.trim();
+                if (initialExpression) {
+                    calculator.setExpression({ latex: initialExpression });
+                }
+
+                console.log('[v0] Desmos calculator initialized successfully');
+            } catch (error) {
+                console.error('[v0] Failed to initialize Desmos calculator:', error);
+                setLoading(false);
+            }
+        }
+
+        // Set loading state
+        function setLoading(loading) {
+            isLoading = loading;
+            loadingState.style.display = loading ? 'flex' : 'none';
+            floatingFullscreenBtn.style.display = loading ? 'none' : 'block';
+            
+            // Enable/disable buttons
+            updateBtn.disabled = loading;
+            clearBtn.disabled = loading;
+            fullscreenBtn.disabled = loading;
+        }
+
+        // Update graph with current expression
+        function updateGraph() {
+            if (!calculator) return;
+
+            const expression = expressionInput.value.trim();
+            if (expression) {
+                try {
+                    calculator.setExpressions([{ latex: expression, id: 'main-expression' }]);
+                } catch (error) {
+                    console.error('Error updating graph:', error);
+                }
+            }
+        }
+
+        // Load sample expression
+        function loadSample(sampleExpression) {
+            expressionInput.value = sampleExpression;
+            if (calculator) {
+                try {
+                    calculator.setExpressions([{ latex: sampleExpression, id: 'main-expression' }]);
+                } catch (error) {
+                    console.error('Error loading sample:', error);
+                }
+            }
+        }
+
+        // Clear graph
+        function clearGraph() {
+            expressionInput.value = '';
+            if (calculator) {
+                try {
+                    calculator.removeExpression({ id: 'main-expression' });
+                } catch (error) {
+                    console.error('Error clearing graph:', error);
+                }
+            }
+        }
+
+        // Toggle fullscreen
+        function toggleFullscreen() {
+            if (calculatorContainer) {
+                if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                } else {
+                    calculatorContainer.requestFullscreen();
+                }
+            }
+        }
+
+        // Update fullscreen button icon
+        function updateFullscreenButton() {
+            const isFullscreen = !!document.fullscreenElement;
+            const icon = floatingFullscreenBtn.querySelector('svg path');
+            
+            if (isFullscreen) {
+                icon.setAttribute('d', 'M6 18L18 6M6 6l12 12');
+                floatingFullscreenBtn.title = 'Exit Fullscreen';
+            } else {
+                icon.setAttribute('d', 'M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4');
+                floatingFullscreenBtn.title = 'Enter Fullscreen';
+            }
+        }
+
+        // Start the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
